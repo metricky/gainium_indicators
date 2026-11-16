@@ -15,6 +15,14 @@ import {
   Smoothing,
 } from '../types/config'
 import { kdjSettleBars } from '../KDJ/KDJ'
+import {
+  OBV_DEFAULT_MA_LENGTH,
+  OBV_DEFAULT_MA_TYPE,
+  obvWarmup,
+  resolveOBVSettings,
+} from '../OBV/OBV'
+import { CMF_DEFAULT_LENGTH, resolveCMFLength } from '../CMF/CMF'
+import { CHOP_DEFAULT_LENGTH, resolveChopLength } from '../CHOP/CHOP'
 import { CANDLE_WARMUP } from '../Candle/Candle'
 import { OB_WARMUP } from '../OB/OrderBlocks'
 import { resolveSqueezeSettings, squeezeWarmup } from '../SQZ/Squeeze'
@@ -127,7 +135,28 @@ function getBaseWarmupCandles(config: IndicatorConfig): number {
         config.laggingSpan2Periods,
         config.laggingSpan,
       )
+    case IndicatorEnum.obv: {
+      // unusable settings build no indicator; the default's count stands in
+      const r = resolveOBVSettings(config.obvMaType, config.obvMaLength) ?? {
+        maType: OBV_DEFAULT_MA_TYPE,
+        maLength: OBV_DEFAULT_MA_LENGTH,
+      }
+      return obvWarmup(r.maType, r.maLength)
+    }
+    case IndicatorEnum.cmf:
+      return resolveCMFLength(config.cmfLength) ?? CMF_DEFAULT_LENGTH
+    case IndicatorEnum.chop:
+      // first value on candle n + 1 (every true range has a previous close)
+      return (resolveChopLength(config.chopLength) ?? CHOP_DEFAULT_LENGTH) + 1
     case IndicatorEnum.ma: {
+      if (config.maType === MAEnum.kama) {
+        // KAMA forgets its seed at no less than (2/31)² a bar: give it more
+        // room than the other averages' flat 300
+        const trend = config.trendFilter
+          ? Math.max(0, Math.floor(+(config.trendFilterLookback ?? 0)) || 0)
+          : 0
+        return config.interval + 1000 + trend
+      }
       const mult =
         config.maType === MAEnum.tema
           ? 3

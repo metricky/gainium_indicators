@@ -50,6 +50,15 @@ import {
   QFL,
   RMA,
   McGinley,
+  KAMA,
+  ALMA,
+  LSMA,
+  OBV,
+  CMF,
+  CHOP,
+  resolveOBVSettings,
+  resolveCMFLength,
+  resolveChopLength,
   RSI,
   SMA,
   resolveOBSwingLength,
@@ -374,6 +383,22 @@ function createBaseIndicator(config: IndicatorConfig): any {
       )
     }
 
+    case IndicatorEnum.obv: {
+      // unusable MA settings: no indicator (never a silent default)
+      const r = resolveOBVSettings(config.obvMaType, config.obvMaLength)
+      return r ? new OBV(r.maType, r.maLength) : null
+    }
+
+    case IndicatorEnum.cmf: {
+      const n = resolveCMFLength(config.cmfLength)
+      return n === null ? null : new CMF(n)
+    }
+
+    case IndicatorEnum.chop: {
+      const n = resolveChopLength(config.chopLength)
+      return n === null ? null : new CHOP(n)
+    }
+
     case IndicatorEnum.kdj:
       return new KDJ(
         config.kdjLength ?? 9,
@@ -463,6 +488,12 @@ function createMovingAverage(maType: MAEnum, interval: number): any {
       return new RMA(interval)
     case MAEnum.mcginley:
       return new McGinley(interval)
+    case MAEnum.kama:
+      return new KAMA(interval)
+    case MAEnum.alma:
+      return new ALMA(interval)
+    case MAEnum.lsma:
+      return new LSMA(interval)
     default:
       return null
   }
