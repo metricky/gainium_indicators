@@ -17,6 +17,16 @@ export interface ADXResult extends PercentileResult {
   mdi: number
 }
 
+/**
+ * Result of `OBV`: the On-Balance Volume line and its moving average on the
+ * same bar. `obv`'s level depends on the first candle the indicator saw;
+ * only `obv − ma` (see `obvCondition`) is comparable across sources.
+ */
+export type OBVResult = {
+  obv: number
+  ma: number
+}
+
 export interface BandsResult {
   lower: number
   middle: number

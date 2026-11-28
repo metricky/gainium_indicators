@@ -72,6 +72,9 @@ export enum IndicatorEnum {
   candle = 'CANDLE',
   ob = 'OB',
   sqz = 'SQZ',
+  obv = 'OBV',
+  cmf = 'CMF',
+  chop = 'CHOP',
 }
 
 /** Moving-average variants. Consumed by `ma` / `bb` / `bbw` / `mar` / `kc`. */
@@ -86,6 +89,9 @@ export enum MAEnum {
   hma = 'hma',
   rma = 'rma',
   mcginley = 'mcginley',
+  kama = 'kama',
+  alma = 'alma',
+  lsma = 'lsma',
 }
 
 /** Range calculation for Keltner Channels. */
@@ -147,10 +153,29 @@ export type DivergenceOscillators =
   | IndicatorEnum.vo
   | IndicatorEnum.bbpb
   | IndicatorEnum.stoch
+  | IndicatorEnum.obv
+  | IndicatorEnum.cmf
 
 // ─── IndicatorConfig — discriminated union over `type` ──────────────────────
 
 export type IndicatorConfig =
+  | {
+      // On-Balance Volume with an MA of its line (default SMA 20); see
+      // OBV_MA_TYPES for the accepted MA types
+      type: IndicatorEnum.obv
+      obvMaType?: MAEnum | string
+      obvMaLength?: number
+    }
+  | {
+      // Chaikin Money Flow, length 20 by default
+      type: IndicatorEnum.cmf
+      cmfLength?: number
+    }
+  | {
+      // Choppiness Index, length 14 by default (2…1000)
+      type: IndicatorEnum.chop
+      chopLength?: number
+    }
   | { type: IndicatorEnum.lw; lwThreshold: number; lwMaxDuration: number }
   | {
       // KDJ(9, 3, 3) by default

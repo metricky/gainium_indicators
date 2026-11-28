@@ -8,6 +8,8 @@ import { WilliamsR } from '../WR/WR'
 import { UltimateOscillator } from '../UO/UO'
 import { MOM } from '../MOM/MOM'
 import { StochasticOscillator } from '../STOCH/StochasticOscillator'
+import { OBV } from '../OBV/OBV'
+import { CMF } from '../CMF/CMF'
 import {
   LightIndicator,
   LightIndicatorState,
@@ -28,6 +30,8 @@ export type DIVUsableOscillators =
   | 'rsi'
   | 'cci'
   | 'stoch'
+  | 'obv'
+  | 'cmf'
 
 /**
  * Divergence Detector (DIV) - Legacy Complex Indicator
@@ -53,6 +57,9 @@ export type DIVUsableOscillators =
  * - Williams %R
  * - UO (Ultimate Oscillator)
  * - MOM (Momentum)
+ * - OBV (On-Balance Volume — the OBV line; pivots are compared with each
+ *   other, so where OBV started counting does not matter)
+ * - CMF (Chaikin Money Flow, length 20)
  *
  * Types of Divergences Detected:
  * - Regular Bullish: Price makes lower lows while oscillator makes higher lows (reversal signal)
@@ -86,6 +93,8 @@ export class DIV extends LightIndicator<DIVResult, OHLCV> {
   private wr: WilliamsR = new WilliamsR(14)
   private uo: UltimateOscillator = new UltimateOscillator(7, 14, 28)
   private mom: MOM = new MOM(10, 'close')
+  private obv: OBV = new OBV()
+  private cmf: CMF = new CMF(20)
   private highArray: number[] = []
   private export_highArray: number[] = []
   private lowArray: number[] = []
@@ -363,6 +372,8 @@ export class DIV extends LightIndicator<DIVResult, OHLCV> {
     const uo = this.useOsc('uo') ? this.uo.next(l) : undefined
     const mom = this.useOsc('mom') ? this.mom.next(l) : undefined
     const stoch = this.useOsc('stoch') ? this.stoch.next(l) : undefined
+    const obv = this.useOsc('obv') ? this.obv.next(l) : undefined
+    const cmf = this.useOsc('cmf') ? this.cmf.next(l) : undefined
     if (rsi && typeof rsi.value !== 'undefined') {
       this.setOscHistory('rsi', rsi.value)
     }
@@ -389,6 +400,12 @@ export class DIV extends LightIndicator<DIVResult, OHLCV> {
     }
     if (mom && typeof mom.value !== 'undefined') {
       this.setOscHistory('mom', mom.value)
+    }
+    if (obv && typeof obv.obv !== 'undefined') {
+      this.setOscHistory('obv', obv.obv)
+    }
+    if (cmf && typeof cmf.value !== 'undefined') {
+      this.setOscHistory('cmf', cmf.value)
     }
     let negdivergence = 0
     if (
@@ -442,6 +459,18 @@ export class DIV extends LightIndicator<DIVResult, OHLCV> {
     if (
       this.useOsc('mom') &&
       this.bearCond(this.oscHistoryMap.get('mom'), 'mom')
+    ) {
+      negdivergence += 1
+    }
+    if (
+      this.useOsc('obv') &&
+      this.bearCond(this.oscHistoryMap.get('obv'), 'obv')
+    ) {
+      negdivergence += 1
+    }
+    if (
+      this.useOsc('cmf') &&
+      this.bearCond(this.oscHistoryMap.get('cmf'), 'cmf')
     ) {
       negdivergence += 1
     }
@@ -500,6 +529,18 @@ export class DIV extends LightIndicator<DIVResult, OHLCV> {
     ) {
       posdivergence += 1
     }
+    if (
+      this.useOsc('obv') &&
+      this.bullCond(this.oscHistoryMap.get('obv'), 'obv')
+    ) {
+      posdivergence += 1
+    }
+    if (
+      this.useOsc('cmf') &&
+      this.bullCond(this.oscHistoryMap.get('cmf'), 'cmf')
+    ) {
+      posdivergence += 1
+    }
     let negdivergencehidden = 0
     if (
       this.useOsc('rsi') &&
@@ -552,6 +593,18 @@ export class DIV extends LightIndicator<DIVResult, OHLCV> {
     if (
       this.useOsc('mom') &&
       this.hiddenBearCond(this.oscHistoryMap.get('mom'), 'mom')
+    ) {
+      negdivergencehidden += 1
+    }
+    if (
+      this.useOsc('obv') &&
+      this.hiddenBearCond(this.oscHistoryMap.get('obv'), 'obv')
+    ) {
+      negdivergencehidden += 1
+    }
+    if (
+      this.useOsc('cmf') &&
+      this.hiddenBearCond(this.oscHistoryMap.get('cmf'), 'cmf')
     ) {
       negdivergencehidden += 1
     }
@@ -610,6 +663,18 @@ export class DIV extends LightIndicator<DIVResult, OHLCV> {
     ) {
       posdivergencehidden += 1
     }
+    if (
+      this.useOsc('obv') &&
+      this.hiddenBullCond(this.oscHistoryMap.get('obv'), 'obv')
+    ) {
+      posdivergencehidden += 1
+    }
+    if (
+      this.useOsc('cmf') &&
+      this.hiddenBullCond(this.oscHistoryMap.get('cmf'), 'cmf')
+    ) {
+      posdivergencehidden += 1
+    }
     return {
       negdivergencehidden,
       posdivergencehidden,
@@ -651,6 +716,8 @@ export class DIV extends LightIndicator<DIVResult, OHLCV> {
         this.wr.exportState(),
         this.uo.exportState(),
         this.mom.exportState(),
+        this.obv.exportState(),
+        this.cmf.exportState(),
       ],
     }
   }
@@ -671,6 +738,13 @@ export class DIV extends LightIndicator<DIVResult, OHLCV> {
     this.wr.restoreState(state.child[6])
     this.uo.restoreState(state.child[7])
     this.mom.restoreState(state.child[8])
+    // states exported before OBV / CMF joined carry 9 children
+    if (state.child[9]) {
+      this.obv.restoreState(state.child[9])
+    }
+    if (state.child[10]) {
+      this.cmf.restoreState(state.child[10])
+    }
     for (let i = 0; i < this.export_highArray.length; i++) {
       this.highArray[i] = this.export_highArray[i]
     }

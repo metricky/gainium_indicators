@@ -10,6 +10,9 @@ import { VWMA } from '../VWMA/VWMA'
 import { HMA } from '../HMA/HMA'
 import { RMA } from '../RMA/RMA'
 import { McGinley } from '../McGinley/McGinley'
+import { KAMA } from '../KAMA/KAMA'
+import { ALMA } from '../ALMA/ALMA'
+import { LSMA } from '../LSMA/LSMA'
 import {
   CircularArrayState,
   Float64CircularArray,
@@ -19,7 +22,19 @@ import {
 } from '../util'
 
 // Define type for supported moving average indicators
-type MaIndicator = EMA | SMA | WMA | DEMA | TEMA | VWMA | HMA | RMA | McGinley
+type MaIndicator =
+  | EMA
+  | SMA
+  | WMA
+  | DEMA
+  | TEMA
+  | VWMA
+  | HMA
+  | RMA
+  | McGinley
+  | KAMA
+  | ALMA
+  | LSMA
 
 // Define state indices for performance and readability
 enum MARState {
@@ -43,7 +58,7 @@ enum MARState {
  * market conditions and price ranges.
  *
  * The indicator supports all major moving average types (EMA, SMA, WMA, DEMA, TEMA, VWMA, HMA, RMA,
- * McGinley)
+ * McGinley, KAMA, ALMA, LSMA)
  * and can compare:
  * - Fast MA vs Slow MA (traditional ribbon analysis)
  * - MA vs Current Price (price momentum relative to trend)
@@ -94,7 +109,7 @@ export class MAR extends LightIndicator<PercentileResult, OHLCV> {
    * Creates a new Moving Average Ribbon (MAR) indicator
    *
    * @param ma1Type Type of first moving average ('EMA', 'SMA', 'WMA', 'DEMA', 'TEMA', 'VWMA', 'HMA', 'RMA',
-   *                'MCGINLEY'), in either case.
+   *                'MCGINLEY', 'KAMA', 'ALMA', 'LSMA'), in either case.
    *                This becomes the denominator in the ratio calculation. Typically the longer-period MA.
    * @param ma1Interval Period for first moving average (typically 20-50 for longer-term trend).
    *                    Common values: 21, 26, 50 for different trend timeframes.
@@ -189,6 +204,12 @@ export class MAR extends LightIndicator<PercentileResult, OHLCV> {
         return new RMA(interval)
       case 'MCGINLEY':
         return new McGinley(interval)
+      case 'KAMA':
+        return new KAMA(interval)
+      case 'ALMA':
+        return new ALMA(interval)
+      case 'LSMA':
+        return new LSMA(interval)
       default:
         return new EMA(interval)
     }

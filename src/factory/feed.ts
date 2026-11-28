@@ -8,10 +8,10 @@
  * Input-shape taxonomy (matching the live service):
  *   - `number` (volume)     → VO
  *   - `number` (close)       → RSI, MACD, EMA, DEMA, TEMA, RMA, SMA, WMA, HMA,
- *                              McGinley
+ *                              McGinley, KAMA, ALMA, LSMA
  *   - `{high, low, close}`   → ADX, Stoch, CCI, StochRSI, WR, UO, IC,
  *                              SupportResistance, QFL, PSAR, SuperTrend,
- *                              ATR, PriorPivot, ADR, ATH, KDJ, Squeeze
+ *                              ATR, PriorPivot, ADR, ATH, KDJ, Squeeze, CHOP
  *   - `{open, high, low, close}` → BullBear, MOM, ECD, DonchianChannels,
  *                                  OBFVG, LongWick, OTELevels, Candle
  *   - `{open, high, low, close, time}` → SessionLevels (`time` = `t`; a
@@ -21,7 +21,8 @@
  *                                        the bar index is the id)
  *   - `{open, high, low, close, volume}` → VWMA, TVTA, MFI, BBW, BB, KC,
  *                                          KCPB, BBWP, BBPB, MAR, DIV, PC,
- *                                          MATrendFilter (MA + trend filter)
+ *                                          MATrendFilter (MA + trend filter),
+ *                                          OBV, CMF
  *   - `{open, high, low, close, volume, time}` → VWAP (`time` = `t`; a
  *                                                candle without `t` is not
  *                                                accumulated)
@@ -68,6 +69,12 @@ import { PriorPivot } from '../PriorPivot/PP'
 import { QFL } from '../QFL/QFL'
 import { RMA } from '../RMA/RMA'
 import { McGinley } from '../McGinley/McGinley'
+import { KAMA } from '../KAMA/KAMA'
+import { ALMA } from '../ALMA/ALMA'
+import { LSMA } from '../LSMA/LSMA'
+import { OBV } from '../OBV/OBV'
+import { CMF } from '../CMF/CMF'
+import { CHOP } from '../CHOP/CHOP'
 import { RSI } from '../RSI/RSI'
 import { SMA } from '../SMA/SMA'
 import { SessionLevels } from '../Session/Session'
@@ -134,6 +141,9 @@ function candleInput(indicator: any, candle: FeedCandle): unknown {
     indicator instanceof TEMA ||
     indicator instanceof RMA ||
     indicator instanceof McGinley ||
+    indicator instanceof KAMA ||
+    indicator instanceof ALMA ||
+    indicator instanceof LSMA ||
     indicator instanceof SMA ||
     indicator instanceof WMA ||
     indicator instanceof HMA
@@ -159,7 +169,8 @@ function candleInput(indicator: any, candle: FeedCandle): unknown {
     indicator instanceof ADR ||
     indicator instanceof ATH ||
     indicator instanceof KDJ ||
-    indicator instanceof Squeeze
+    indicator instanceof Squeeze ||
+    indicator instanceof CHOP
   ) {
     return { high: candle.h, low: candle.l, close: candle.c }
   }
@@ -208,7 +219,9 @@ function candleInput(indicator: any, candle: FeedCandle): unknown {
     indicator instanceof MAR ||
     indicator instanceof DIV ||
     indicator instanceof PC ||
-    indicator instanceof MATrendFilter
+    indicator instanceof MATrendFilter ||
+    indicator instanceof OBV ||
+    indicator instanceof CMF
   ) {
     return {
       open: candle.o,
